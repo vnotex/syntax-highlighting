@@ -254,6 +254,18 @@ public:
     void reload();
 
     /*!
+     * Releases repository-owned highlighting state and dynamic regular expressions
+     * derived from source text, without reloading the catalog or emitting reload
+     * signals. Definitions, formats and themes remain valid.
+     *
+     * Call only on the owning thread, between highlighting operations. No
+     * highlighter using this repository may be executing highlightLine().
+     * Caller-owned State values remain valid and retain their own captures; this
+     * does not erase those copies or promise cryptographic memory zeroization.
+     */
+    void clearHighlightingState();
+
+    /*!
      * Add a custom search path to the repository.
      * This path will be searched in addition to the usual locations for syntax
      * and theme definition files. Both locations on disk as well as Qt
@@ -298,6 +310,8 @@ protected:
 private:
     Q_DISABLE_COPY(Repository)
     friend class RepositoryPrivate;
+    // Read-only cache-retention assertions; the adapter exists only in tests.
+    friend class RepositoryTestAccess;
     std::unique_ptr<RepositoryPrivate> d;
 };
 

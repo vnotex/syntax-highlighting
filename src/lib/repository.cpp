@@ -21,6 +21,7 @@
 #include <QPalette>
 #include <QString>
 #include <QStringView>
+#include <QThread>
 
 #ifndef NO_STANDARD_PATHS
 #include <QStandardPaths>
@@ -106,9 +107,9 @@ Repository::Repository()
 {
     initResource();
     d->load(this);
-    if (QCoreApplication::instance()) {
+    if (auto *app = QCoreApplication::instance(); app && app->thread() == thread()) {
         // watching for language changes to purge our translation caches
-        QCoreApplication::instance()->installEventFilter(this);
+        app->installEventFilter(this);
     }
 }
 
@@ -434,6 +435,19 @@ void Repository::reload()
     d->load(this);
 
     Q_EMIT reloaded();
+}
+
+void Repository::clearHighlightingState()
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    for (const auto &definition : std::as_const(d->m_flatDefs)) {
+        // The invalid default definition can be process-shared and never has
+        // highlighted State. Do not mutate it from independent repositories.
+        if (definition.isValid()) {
+            DefinitionData::get(definition)->unify.clear();
+        }
+    }
+    d->m_dynamicRegexpCache.clear();
 }
 
 void Repository::addCustomSearchPath(const QString &path)

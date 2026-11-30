@@ -30,6 +30,16 @@ public:
         return *regexp;
     }
 
+    void clear()
+    {
+        m_cache.clear();
+    }
+
+    bool isEmpty() const
+    {
+        return m_cache.isEmpty();
+    }
+
 private:
     QCache<std::pair<QString, QRegularExpression::PatternOptions>, QRegularExpression> m_cache;
 };
