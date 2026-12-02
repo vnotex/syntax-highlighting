@@ -41,6 +41,36 @@ DefinitionData::DefinitionData()
 
 DefinitionData::~DefinitionData() = default;
 
+DefinitionData::Metadata DefinitionData::metadata() const
+{
+    return {fileName, name,    alternativeNames, nameUtf8,   section,       sectionUtf8, style,    indenter,
+            author,   license, mimetypes,        extensions, caseSensitive, version,     priority, hidden};
+}
+
+Definition DefinitionData::fromMetadata(const Metadata &metadata, Repository *repo)
+{
+    Definition def;
+    auto data = get(def);
+    data->repo = repo;
+    data->fileName = metadata.fileName;
+    data->name = metadata.name;
+    data->alternativeNames = metadata.alternativeNames;
+    data->nameUtf8 = metadata.nameUtf8;
+    data->section = metadata.section;
+    data->sectionUtf8 = metadata.sectionUtf8;
+    data->style = metadata.style;
+    data->indenter = metadata.indenter;
+    data->author = metadata.author;
+    data->license = metadata.license;
+    data->mimetypes = metadata.mimetypes;
+    data->extensions = metadata.extensions;
+    data->caseSensitive = metadata.caseSensitive;
+    data->version = metadata.version;
+    data->priority = metadata.priority;
+    data->hidden = metadata.hidden;
+    return def;
+}
+
 Definition::Definition()
     : d(std::make_shared<DefinitionData>())
 {

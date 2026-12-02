@@ -24,6 +24,15 @@ namespace KSyntaxHighlighting
 class ThemeData : public QSharedData
 {
 public:
+    struct Metadata {
+        QString name;
+        int revision = 0;
+        QString filePath;
+    };
+
+    Metadata metadata() const;
+    static Theme fromMetadata(const Metadata &metadata);
+
     static ThemeData *get(const Theme &theme)
     {
         return theme.m_data.data();

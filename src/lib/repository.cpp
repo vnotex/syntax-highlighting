@@ -33,6 +33,18 @@
 
 using namespace KSyntaxHighlighting;
 
+struct Repository::CatalogSnapshot::Data {
+    std::vector<DefinitionData::Metadata> definitions;
+    std::vector<ThemeData::Metadata> themes;
+    QList<QString> customSearchPaths;
+};
+
+Repository::CatalogSnapshot::CatalogSnapshot(std::shared_ptr<const Data> data) : d(std::move(data)) {}
+
+Repository::CatalogSnapshot::CatalogSnapshot(const CatalogSnapshot &) noexcept = default;
+Repository::CatalogSnapshot &Repository::CatalogSnapshot::operator=(const CatalogSnapshot &) noexcept = default;
+Repository::CatalogSnapshot::~CatalogSnapshot() = default;
+
 namespace
 {
 QString fileNameFromFilePath(const QString &filePath)
@@ -113,6 +125,28 @@ Repository::Repository()
     }
 }
 
+Repository::Repository(const CatalogSnapshot &snapshot) : d(new RepositoryPrivate)
+{
+    d->m_customSearchPaths = snapshot.d->customSearchPaths;
+    // The invalid default belongs under the empty key, not its display name.
+    d->m_defs.emplace(QString(), Definition());
+    for (const auto &metadata : snapshot.d->definitions) {
+        d->m_defs.emplace(metadata.name, DefinitionData::fromMetadata(metadata, this));
+    }
+    d->computeAlternativeDefLists();
+
+    // Snapshot themes already have the repository's name-sorted order.
+    d->m_themes.reserve(snapshot.d->themes.size());
+    for (const auto &metadata : snapshot.d->themes) {
+        d->m_themes.push_back(ThemeData::fromMetadata(metadata));
+    }
+
+    if (auto *app = QCoreApplication::instance(); app && app->thread() == thread()) {
+        // watching for language changes to purge our translation caches
+        app->installEventFilter(this);
+    }
+}
+
 Repository::~Repository()
 {
     // reset repo so we can detect in still alive definition instances
@@ -120,6 +154,23 @@ Repository::~Repository()
     for (const auto &def : std::as_const(d->m_flatDefs)) {
         DefinitionData::get(def)->repo = nullptr;
     }
+}
+
+Repository::CatalogSnapshot Repository::catalogSnapshot() const
+{
+    auto data = std::make_shared<CatalogSnapshot::Data>();
+    data->definitions.reserve(d->m_defs.size() - 1);
+    for (const auto &[name, def] : d->m_defs) {
+        if (!name.isEmpty()) {
+            data->definitions.push_back(DefinitionData::get(def)->metadata());
+        }
+    }
+    data->themes.reserve(d->m_themes.size());
+    for (const auto &theme : std::as_const(d->m_themes)) {
+        data->themes.push_back(ThemeData::get(theme)->metadata());
+    }
+    data->customSearchPaths = d->m_customSearchPaths;
+    return CatalogSnapshot(std::move(data));
 }
 
 Definition Repository::definitionForName(const QString &defName) const

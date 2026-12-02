@@ -24,6 +24,19 @@ ThemeData::ThemeData()
     m_textStyles.resize(QMetaEnum::fromType<Theme::TextStyle>().keyCount());
 }
 
+ThemeData::Metadata ThemeData::metadata() const { return {m_name, m_revision, m_filePath}; }
+
+Theme ThemeData::fromMetadata(const Metadata &metadata)
+{
+    Theme theme(new ThemeData);
+    auto data = get(theme);
+    data->m_name = metadata.name;
+    data->m_revision = metadata.revision;
+    data->m_filePath = metadata.filePath;
+    data->m_completelyLoaded = false;
+    return theme;
+}
+
 /**
  * Convert QJsonValue @p val into a color, if possible. Valid colors are only
  * in hex format: #aarrggbb. On error, returns 0x00000000.

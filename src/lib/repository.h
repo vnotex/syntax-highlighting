@@ -133,6 +133,24 @@ class KSYNTAXHIGHLIGHTING_EXPORT Repository : public QObject
 
 public:
     /*!
+     * Immutable, cheaply copied catalog metadata, independent of its source
+     * repository. Contains no loaded grammars, theme colors or highlighting state.
+     */
+    class KSYNTAXHIGHLIGHTING_EXPORT CatalogSnapshot
+    {
+    public:
+        CatalogSnapshot(const CatalogSnapshot &) noexcept;
+        CatalogSnapshot &operator=(const CatalogSnapshot &) noexcept;
+        ~CatalogSnapshot();
+
+    private:
+        friend class Repository;
+        struct Data;
+        explicit CatalogSnapshot(std::shared_ptr<const Data> data);
+        std::shared_ptr<const Data> d;
+    };
+
+    /*!
      * Create a new syntax definition repository.
      * This will read the meta data information of all available syntax
      * definition, which is a moderately expensive operation, it's therefore
@@ -141,7 +159,20 @@ public:
      */
     Repository();
 
+    /*!
+     * Create an independent repository from resolved catalog metadata without
+     * discovering or reading files. Grammars and theme colors remain lazily loaded.
+     */
+    explicit Repository(const CatalogSnapshot &snapshot);
+
     ~Repository();
+
+    /*!
+     * Capture the winning definition and theme metadata and ordered custom paths.
+     * The snapshot remains usable after this repository is destroyed or reloaded.
+     * Translations and mutable highlighting data are not included.
+     */
+    CatalogSnapshot catalogSnapshot() const;
 
     /*!
      * Returns the Definition named \a defName.

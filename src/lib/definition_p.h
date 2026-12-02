@@ -33,6 +33,28 @@ class Repository;
 class DefinitionData
 {
 public:
+    struct Metadata {
+        QString fileName;
+        QString name = QStringLiteral(QT_TRANSLATE_NOOP("Language", "None"));
+        QStringList alternativeNames;
+        QByteArray nameUtf8;
+        QString section;
+        QByteArray sectionUtf8;
+        QString style;
+        QString indenter;
+        QString author;
+        QString license;
+        QList<QString> mimetypes;
+        QList<QString> extensions;
+        Qt::CaseSensitivity caseSensitive = Qt::CaseSensitive;
+        int version = 0;
+        int priority = 0;
+        bool hidden = false;
+    };
+
+    Metadata metadata() const;
+    static Definition fromMetadata(const Metadata &metadata, Repository *repo);
+
     DefinitionData();
     ~DefinitionData();
 
